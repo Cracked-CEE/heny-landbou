@@ -1,7 +1,7 @@
 {
-  "name": "landver",
+  "name": "terraledger",
   "version": "1.0.0",
-  "description": "",
+  "description": "Decentralized land registration and verification protocol on the Stellar blockchain",
   "main": "index.js",
   "private": true,
   "workspaces": [
@@ -10,8 +10,8 @@
   ],
   "scripts": {
     "prepare": "husky install",
-    "build": "pnpm --filter landver-client... build && pnpm --filter landing_page... build",
-    "client": "pnpm --filter landver-client dev",
+    "build": "pnpm --filter terraledger-client... build && pnpm --filter landing_page... build",
+    "client": "pnpm --filter terraledger-client dev",
     "landing": "pnpm --filter landing_page dev"
   },
   "keywords": [],

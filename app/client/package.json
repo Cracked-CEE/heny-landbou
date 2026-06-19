@@ -1,5 +1,5 @@
 {
-  "name": "landver-client",
+  "name": "terraledger-client",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,19 +9,16 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@starknet-react/chains": "^3.1.2",
-    "@starknet-react/core": "^3.7.2",
+    "@stellar/stellar-sdk": "^13.1.0",
+    "@stellar/freighter-api": "^3.0.0",
     "axios": "^1.7.9",
     "clsx": "^2.1.1",
-    "ethers": "^6.13.5",
     "lucide-react": "^0.475.0",
     "next": "15.1.7",
     "prime-react": "^1.0.0",
     "primereact": "^10.9.2",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "starknet": "^6.23.1",
-    "starknetkit": "^2.6.1"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
