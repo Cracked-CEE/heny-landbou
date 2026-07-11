@@ -3,7 +3,8 @@
 use soroban_sdk::{testutils::Address as _, Address, Env, String};
 
 use land_registry::{
-    types::{LandStatus, Location},
+    types::{LandStatus, ListingStatus, Location},
+    errors::{LandRegistryError, LandNftError},
     LandNft, LandNftClient, LandRegistry, LandRegistryClient,
 };
 
@@ -14,19 +15,16 @@ use land_registry::{
 fn deploy_contracts(env: &Env) -> (LandRegistryClient, LandNftClient, Address, Address) {
     let admin = Address::generate(env);
 
-    // TODO: deploy LandNft contract
-    // let nft_id = env.register_contract(None, LandNft);
-    // let nft_client = LandNftClient::new(env, &nft_id);
+    let nft_id = env.register_contract(None, LandNft);
+    let nft_client = LandNftClient::new(env, &nft_id);
 
-    // TODO: deploy LandRegistry contract
-    // let registry_id = env.register_contract(None, LandRegistry);
-    // let registry_client = LandRegistryClient::new(env, &registry_id);
+    let registry_id = env.register_contract(None, LandRegistry);
+    let registry_client = LandRegistryClient::new(env, &registry_id);
 
-    // TODO: initialize both contracts
-    // nft_client.initialize(&admin, &registry_id);
-    // registry_client.initialize(&admin, &nft_id);
+    nft_client.initialize(&admin, &registry_id).unwrap();
+    registry_client.initialize(&admin, &nft_id).unwrap();
 
-    todo!("Implement deploy_contracts test helper")
+    (registry_client, nft_client, admin, registry_id)
 }
 
 fn sample_location() -> Location {
@@ -42,24 +40,47 @@ fn sample_location() -> Location {
 
 #[test]
 fn test_register_land_success() {
-    // TODO: implement
-    // 1. Deploy contracts
-    // 2. Create an owner address
-    // 3. Call registry_client.register_land(&owner, &sample_location(), &100u64, &String::from_str(&env, "residential"))
-    // 4. Assert returned land_id is a valid 9-digit number
-    // 5. Assert registry_client.get_land_count() == 1
-    // 6. Assert registry_client.get_land(&land_id).owner == owner
-    // 7. Assert nft_client.is_locked(&land_id) == true (minted in locked state)
-    todo!("Implement test_register_land_success")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, nft_client, _, _) = deploy_contracts(&env);
+    let owner = Address::generate(&env);
+
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    assert!(land_id > 0);
+    assert!(land_id < 1_000_000_000);
+    assert_eq!(registry_client.get_land_count(), 1);
+    assert_eq!(registry_client.get_land(&land_id).unwrap().owner, owner);
+    assert_eq!(nft_client.is_locked(&land_id), true);
 }
 
 #[test]
 fn test_register_land_zero_area_fails() {
-    // TODO: implement
-    // 1. Deploy contracts
-    // 2. Call register_land with area = 0
-    // 3. Assert the call returns LandRegistryError::AreaNotZero
-    todo!("Implement test_register_land_zero_area_fails")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, _, _) = deploy_contracts(&env);
+    let owner = Address::generate(&env);
+
+    let res = registry_client.try_register_land(
+        &owner,
+        &sample_location(),
+        &0u64,
+        &String::from_str(&env, "residential"),
+    );
+
+    assert_eq!(
+        res.err().unwrap(),
+        Ok(soroban_sdk::Error::from_contract_error(
+            LandRegistryError::AreaNotZero as u32
+        ))
+    );
 }
 
 // ─────────────────────────────────────────────
@@ -68,35 +89,90 @@ fn test_register_land_zero_area_fails() {
 
 #[test]
 fn test_add_and_approve_inspector() {
-    // TODO: implement
-    // 1. Deploy contracts with admin
-    // 2. Call add_inspector(&admin, &inspector)
-    // 3. Assert is_inspector(&inspector) == true
-    // 4. Register a land, set_land_inspector(&admin, &land_id, &inspector)
-    // 5. Call approve_land(&inspector, &land_id)
-    // 6. Assert get_land_status(&land_id) == LandStatus::Approved
-    // 7. Assert nft_client.is_locked(&land_id) == false (unlocked after approval)
-    todo!("Implement test_add_and_approve_inspector")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, nft_client, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    assert_eq!(registry_client.is_inspector(&inspector), true);
+
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.approve_land(&inspector, &land_id).unwrap();
+
+    assert_eq!(
+        registry_client.get_land_status(&land_id).unwrap(),
+        LandStatus::Approved
+    );
+    assert_eq!(nft_client.is_locked(&land_id), false);
 }
 
 #[test]
 fn test_reject_land() {
-    // TODO: implement
-    // 1. Deploy, register land, assign inspector
-    // 2. Call reject_land(&inspector, &land_id)
-    // 3. Assert get_land_status(&land_id) == LandStatus::Rejected
-    // 4. Assert land is NOT in get_pending_approvals()
-    // 5. Assert nft remains locked
-    todo!("Implement test_reject_land")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, nft_client, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.reject_land(&inspector, &land_id).unwrap();
+
+    assert_eq!(
+        registry_client.get_land_status(&land_id).unwrap(),
+        LandStatus::Rejected
+    );
+    assert_eq!(registry_client.get_pending_approvals().contains(&land_id), false);
+    assert_eq!(nft_client.is_locked(&land_id), true);
 }
 
 #[test]
 fn test_non_inspector_cannot_approve() {
-    // TODO: implement
-    // 1. Deploy, register land, assign inspector A
-    // 2. Try to approve_land with a different inspector B
-    // 3. Assert the call returns LandRegistryError::NotInspector
-    todo!("Implement test_non_inspector_cannot_approve")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, admin, _) = deploy_contracts(&env);
+    let inspector_a = Address::generate(&env);
+    let inspector_b = Address::generate(&env);
+    let owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector_a).unwrap();
+    registry_client.add_inspector(&admin, &inspector_b).unwrap();
+
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector_a).unwrap();
+
+    let res = registry_client.try_approve_land(&inspector_b, &land_id);
+    assert_eq!(
+        res.err().unwrap(),
+        Ok(soroban_sdk::Error::from_contract_error(
+            LandRegistryError::NotInspector as u32
+        ))
+    );
 }
 
 // ─────────────────────────────────────────────
@@ -105,23 +181,56 @@ fn test_non_inspector_cannot_approve() {
 
 #[test]
 fn test_transfer_land_success() {
-    // TODO: implement
-    // 1. Deploy, register land, approve it
-    // 2. Call transfer_land(&owner, &land_id, &new_owner)
-    // 3. Assert get_land(&land_id).owner == new_owner
-    // 4. Assert nft_client.owner_of(&land_id) == new_owner
-    // 5. Assert get_lands_by_owner(&owner) does not contain land_id
-    // 6. Assert get_lands_by_owner(&new_owner) contains land_id
-    todo!("Implement test_transfer_land_success")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, nft_client, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+    let new_owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.approve_land(&inspector, &land_id).unwrap();
+
+    registry_client.transfer_land(&owner, &land_id, &new_owner).unwrap();
+
+    assert_eq!(registry_client.get_land(&land_id).unwrap().owner, new_owner);
+    assert_eq!(nft_client.owner_of(&land_id).unwrap(), new_owner);
+    assert_eq!(registry_client.get_lands_by_owner(&owner).contains(&land_id), false);
+    assert_eq!(registry_client.get_lands_by_owner(&new_owner).contains(&land_id), true);
 }
 
 #[test]
 fn test_transfer_pending_land_fails() {
-    // TODO: implement
-    // 1. Deploy, register land (status = Pending)
-    // 2. Try to transfer_land
-    // 3. Assert the call returns LandRegistryError::LandNotApproved
-    todo!("Implement test_transfer_pending_land_fails")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, _, _) = deploy_contracts(&env);
+    let owner = Address::generate(&env);
+    let new_owner = Address::generate(&env);
+
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    let res = registry_client.try_transfer_land(&owner, &land_id, &new_owner);
+    assert_eq!(
+        res.err().unwrap(),
+        Ok(soroban_sdk::Error::from_contract_error(
+            LandRegistryError::LandNotApproved as u32
+        ))
+    );
 }
 
 // ─────────────────────────────────────────────
@@ -130,36 +239,103 @@ fn test_transfer_pending_land_fails() {
 
 #[test]
 fn test_create_and_cancel_listing() {
-    // TODO: implement
-    // 1. Deploy, register, approve land
-    // 2. Call create_listing(&owner, &land_id, &1_000_000i128)
-    // 3. Assert listing is in get_active_listings()
-    // 4. Call cancel_listing(&owner, &listing_id)
-    // 5. Assert listing is removed from get_active_listings()
-    // 6. Assert get_listing(&listing_id).status == ListingStatus::Cancelled
-    todo!("Implement test_create_and_cancel_listing")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.approve_land(&inspector, &land_id).unwrap();
+
+    let listing_id = registry_client.create_listing(&owner, &land_id, &1_000_000i128).unwrap();
+    assert_eq!(registry_client.get_active_listings().contains(&listing_id), true);
+
+    registry_client.cancel_listing(&owner, &listing_id).unwrap();
+    assert_eq!(registry_client.get_active_listings().contains(&listing_id), false);
+    assert_eq!(
+        registry_client.get_listing(&listing_id).unwrap().status,
+        ListingStatus::Cancelled
+    );
 }
 
 #[test]
 fn test_buy_land_success() {
-    // TODO: implement
-    // 1. Deploy, register, approve land, create listing
-    // 2. Fund the buyer account with sufficient XLM via the test token interface
-    // 3. Call buy_land(&buyer, &listing_id)
-    // 4. Assert get_land(&land_id).owner == buyer
-    // 5. Assert nft_client.owner_of(&land_id) == buyer
-    // 6. Assert get_listing(&listing_id).status == ListingStatus::Sold
-    // 7. Assert listing is removed from get_active_listings()
-    todo!("Implement test_buy_land_success")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, nft_client, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+    let buyer = Address::generate(&env);
+
+    let token_admin = soroban_sdk::token::StellarAssetContract::new(&env);
+    let token_address = token_admin.address();
+    registry_client.set_token(&admin, &token_address).unwrap();
+    token_admin.mint(&buyer, &2_000_000i128);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.approve_land(&inspector, &land_id).unwrap();
+
+    let listing_id = registry_client.create_listing(&owner, &land_id, &1_000_000i128).unwrap();
+
+    registry_client.buy_land(&buyer, &listing_id).unwrap();
+
+    assert_eq!(registry_client.get_land(&land_id).unwrap().owner, buyer);
+    assert_eq!(nft_client.owner_of(&land_id).unwrap(), buyer);
+    assert_eq!(
+        registry_client.get_listing(&listing_id).unwrap().status,
+        ListingStatus::Sold
+    );
+    assert_eq!(registry_client.get_active_listings().contains(&listing_id), false);
 }
 
 #[test]
 fn test_cannot_buy_own_land() {
-    // TODO: implement
-    // 1. Deploy, register, approve land, create listing as owner
-    // 2. Attempt buy_land with the same owner address as buyer
-    // 3. Assert the call returns LandRegistryError::CannotBuyOwnLand
-    todo!("Implement test_cannot_buy_own_land")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    let land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    registry_client.set_land_inspector(&admin, &land_id, &inspector).unwrap();
+    registry_client.approve_land(&inspector, &land_id).unwrap();
+
+    let listing_id = registry_client.create_listing(&owner, &land_id, &1_000_000i128).unwrap();
+
+    let res = registry_client.try_buy_land(&owner, &listing_id);
+    assert_eq!(
+        res.err().unwrap(),
+        Ok(soroban_sdk::Error::from_contract_error(
+            LandRegistryError::CannotBuyOwnLand as u32
+        ))
+    );
 }
 
 // ─────────────────────────────────────────────
@@ -168,11 +344,39 @@ fn test_cannot_buy_own_land() {
 
 #[test]
 fn test_get_user_type() {
-    // TODO: implement
-    // 1. Deploy contracts with admin
-    // 2. Assert get_user_type(&admin) == "admin"
-    // 3. Add an inspector; assert get_user_type(&inspector) == "inspector"
-    // 4. Register a land as owner; assert get_user_type(&owner) == "owner"
-    // 5. Assert get_user_type(&unknown) == "none"
-    todo!("Implement test_get_user_type")
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (registry_client, _, admin, _) = deploy_contracts(&env);
+    let inspector = Address::generate(&env);
+    let owner = Address::generate(&env);
+    let unknown = Address::generate(&env);
+
+    assert_eq!(
+        registry_client.get_user_type(&admin),
+        String::from_str(&env, "admin")
+    );
+
+    registry_client.add_inspector(&admin, &inspector).unwrap();
+    assert_eq!(
+        registry_client.get_user_type(&inspector),
+        String::from_str(&env, "inspector")
+    );
+
+    let _land_id = registry_client.register_land(
+        &owner,
+        &sample_location(),
+        &100u64,
+        &String::from_str(&env, "residential"),
+    ).unwrap();
+
+    assert_eq!(
+        registry_client.get_user_type(&owner),
+        String::from_str(&env, "owner")
+    );
+
+    assert_eq!(
+        registry_client.get_user_type(&unknown),
+        String::from_str(&env, "none")
+    );
 }

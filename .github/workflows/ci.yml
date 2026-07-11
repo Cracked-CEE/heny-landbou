@@ -18,19 +18,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Set up Scarb
-        uses: software-mansion/setup-scarb@v1
-        with:
-          scarb-version: "2.9.2"
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Set up SNForge
-        uses: foundry-rs/setup-snfoundry@v3
+      - name: Cache cargo
+        uses: actions/cache@v3
         with:
-          starknet-foundry-version: "0.36.0"
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            contracts/land_registry/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('contracts/land_registry/Cargo.toml') }}
 
       - name: Run tests
-        run: snforge test
+        run: cargo test
         working-directory: contracts/land_registry
+
 
   build-client:
     runs-on: ubuntu-latest
