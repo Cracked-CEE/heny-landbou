@@ -1,5 +1,5 @@
 {
-  "name": "terraledger",
+  "name": "landbou",
   "version": "1.0.0",
   "description": "Decentralized land registration and verification protocol on the Stellar blockchain",
   "main": "index.js",
@@ -10,8 +10,8 @@
   ],
   "scripts": {
     "prepare": "husky install",
-    "build": "pnpm --filter terraledger-client... build && pnpm --filter landing_page... build",
-    "client": "pnpm --filter terraledger-client dev",
+    "build": "pnpm --filter landbou-client... build && pnpm --filter landing_page... build",
+    "client": "pnpm --filter landbou-client dev",
     "landing": "pnpm --filter landing_page dev"
   },
   "keywords": [],

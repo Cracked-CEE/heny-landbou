@@ -17,7 +17,7 @@ pub enum NftStorageKey {
     TokenLocked(u64),
 }
 
-/// TerraLedger Land NFT contract.
+/// Landbou Land NFT contract.
 ///
 /// Each approved land parcel is represented as a non-fungible token.
 /// The LandRegistry contract is the sole authority for minting and locking/unlocking tokens.

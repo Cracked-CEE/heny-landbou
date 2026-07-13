@@ -55,9 +55,9 @@ pub enum RegistryStorageKey {
     Token,
 }
 
-/// TerraLedger Land Registry contract.
+/// Landbou Land Registry contract.
 ///
-/// The central registry for all land parcels on TerraLedger. It orchestrates the
+/// The central registry for all land parcels on Landbou. It orchestrates the
 /// full lifecycle of a land parcel: registration, inspector assignment and approval,
 /// ownership transfer, and marketplace transactions.
 ///
@@ -112,7 +112,7 @@ impl LandRegistry {
     // Land Registration
     // =========================================================================
 
-    /// Registers a new land parcel on TerraLedger and mints an NFT for it.
+    /// Registers a new land parcel on Landbou and mints an NFT for it.
     pub fn register_land(
         env: Env,
         caller: Address,

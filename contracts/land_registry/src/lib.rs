@@ -1,4 +1,4 @@
-// TerraLedger — Land Registry & NFT Soroban Contracts
+// Landbou — Land Registry & NFT Soroban Contracts
 // Built on the Stellar blockchain using soroban-sdk
 
 pub mod errors;

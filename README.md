@@ -1,4 +1,4 @@
-# TerraLedger
+# Landbou
 
 > Decentralized land registration and verification on the Stellar blockchain.
 
@@ -11,9 +11,9 @@
 
 ## Overview
 
-**TerraLedger** is an open-source, decentralized protocol for registering, verifying, and trading land parcels on the [Stellar](https://stellar.org) blockchain. It provides governments, developers, and land owners with a transparent, immutable, and tamper-proof system for managing real-world land records.
+**Landbou** is an open-source, decentralized protocol for registering, verifying, and trading land parcels on the [Stellar](https://stellar.org) blockchain. It provides governments, developers, and land owners with a transparent, immutable, and tamper-proof system for managing real-world land records.
 
-By combining Stellar's fast, low-cost infrastructure with [Soroban](https://soroban.stellar.org) smart contracts, TerraLedger eliminates the inefficiencies of paper-based land registries and bridges the gap between traditional property law and Web3 ownership.
+By combining Stellar's fast, low-cost infrastructure with [Soroban](https://soroban.stellar.org) smart contracts, Landbou eliminates the inefficiencies of paper-based land registries and bridges the gap between traditional property law and Web3 ownership.
 
 ### Key Features
 
@@ -31,10 +31,10 @@ By combining Stellar's fast, low-cost infrastructure with [Soroban](https://soro
 
 ## Architecture
 
-TerraLedger is organized as a monorepo with the following components:
+Landbou is organized as a monorepo with the following components:
 
 ```
-terraledger/
+landbou/
 ├── app/
 │   └── client/               # Next.js frontend (Stellar wallet integration)
 ├── contracts/
@@ -188,8 +188,8 @@ pub enum ListingStatus { Active, Sold, Cancelled }
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/NoshonNetworks/terraledger.git
-cd terraledger
+git clone https://github.com/NoshonNetworks/landbou.git
+cd landbou
 
 # 2. Install Node.js dependencies
 pnpm install
@@ -282,7 +282,7 @@ npm start
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         TerraLedger Flow                            │
+│                         Landbou Flow                                │
 │                                                                     │
 │  1. Connect Freighter (Stellar) wallet                              │
 │  2. Select role → Land Owner  |  Land Inspector                     │
@@ -326,7 +326,7 @@ pnpm run build      # Build all packages for production
 Create a `.env` file in `land-registry-backend/`:
 
 ```env
-DATABASE_URL=postgresql://user:password@localhost:5432/terraledger
+DATABASE_URL=postgresql://user:password@localhost:5432/landbou
 JWT_SECRET=your_jwt_secret_here
 PORT=4000
 STELLAR_NETWORK=testnet
@@ -428,5 +428,5 @@ This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for d
 
 ## Contact
 
-- **X (Twitter):** [@TerraLedger](https://x.com/landver0)
-- **GitHub:** [NoshonNetworks/terraledger](https://github.com/NoshonNetworks/landver)
+- **X (Twitter):** [@Landbou](https://x.com/landver0)
+- **GitHub:** [NoshonNetworks/landbou](https://github.com/NoshonNetworks/landver)

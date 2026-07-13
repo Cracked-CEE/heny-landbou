@@ -1,6 +1,6 @@
 use soroban_sdk::contracterror;
 
-/// Error codes for the TerraLedger Land Registry contract.
+/// Error codes for the Landbou Land Registry contract.
 /// All errors map to a u32 code that is returned in transaction results.
 #[contracterror]
 #[derive(Clone, Debug, Eq, PartialEq, Copy)]
@@ -63,7 +63,7 @@ pub enum LandRegistryError {
     InvalidString = 51,
 }
 
-/// Error codes for the TerraLedger Land NFT contract.
+/// Error codes for the Landbou Land NFT contract.
 #[contracterror]
 #[derive(Clone, Debug, Eq, PartialEq, Copy)]
 #[repr(u32)]
